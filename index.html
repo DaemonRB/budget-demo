@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>2025 Budget Dashboard (Demo)</title>
+    <meta charset="UTF-8">
+    <style>
+        /* Add your CSS styling here */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        #charts {
+            display: flex;
+            justify-content: space-between;
+        }
+        #yearly-budget, #monthly-budgets {
+            width: 45%;
+        }
+        #budgets {
+            display: flex;
+            justify-content: flex-start;
+            gap: 20px;
+        }
+        #annual-budget, #ytd-budget {
+            flex: 1;
+        }
+        #vacation-dates {
+            margin-top: 20px;
+        }
+        #analyze-button {
+            margin-top: 20px;
+        }
+        #last-analyzed {
+            margin-top: 10px;
+        }
+        #ytd-budget {
+            margin-left: 20px;
+        }
+        #budget-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+        #annual-budget {
+            width: 100%;
+        }
+        #ytd-budget, #ytd-expenses, #ytd-delta {
+            width: 32%;
+            box-sizing: border-box;
+        }
+        #budget-expense-difference {
+            margin-top: 20px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        #difference-value {
+            font-weight: bolder;
+        }
+        .money-value {
+            text-align: right;
+            display: inline-block;
+            width: 100px;
+        }
+        .budget-item {
+            display: grid;
+            grid-template-columns: 150px 100px; /* Set fixed widths for columns */
+            margin-bottom: 5px;
+        }
+        .budget-label {
+            margin-right: 10px;
+        }
+        .money-value {
+            text-align: right;
+        }
+        /* Styles for YTD Delta values */
+        .delta-positive {
+            color: green;
+        }
+        .delta-negative {
+            color: red;
+        }
+        [contenteditable="true"] {
+            border-bottom: 1px dashed #999;
+            padding: 0 2px;
+            cursor: text;
+            outline: none;
+            min-width: 40px;
+            display: inline-block;
+        }
+        [contenteditable="true"]:focus {
+            border-bottom: 2px solid #2196f3;
+            background-color: #e3f2fd;
+        }
+        /* Styles for the transactions table */
+        .transactions-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .transactions-table th, .transactions-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+        .transactions-table th {
+            background-color: #f2f2f2;
+            text-align: left;
+        }
+        #header-container {
+    display: flex;
+    font-weight: bold;
+    gap: 10px; /* Ensures space between button and text */
+    align-items: center; /* Centers vertically to avoid overlap */
+}
+
+#analyze-button {
+    font-weight: bold;
+    background-color: green;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+/* Review panel */
+#review-panel { margin-top: 30px; border: 1px solid #ddd; border-radius: 4px; padding: 15px; }
+#review-header { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+#review-header h2 { margin: 0; }
+#review-count { color: #e65100; font-weight: bold; }
+#review-toolbar { display: flex; gap: 10px; margin: 10px 0; align-items: center; flex-wrap: wrap; }
+#review-search { padding: 6px; border: 1px solid #ccc; border-radius: 4px; width: 250px; }
+.review-btn { padding: 5px 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 3px; background: #f5f5f5; font-size: 0.9em; }
+.review-btn:hover { background: #e0e0e0; }
+.review-btn.save { background: #4caf50; color: white; border-color: #4caf50; }
+.review-btn.save:hover { background: #388e3c; }
+.review-btn.undo { background: #ff9800; color: white; border-color: #ff9800; }
+.category-select { padding: 4px; border: 1px solid #ccc; border-radius: 3px; }
+.note-input { padding: 4px; border: 1px solid #ccc; border-radius: 3px; width: 100px; }
+#review-table td { font-size: 0.9em; }
+.unsaved-indicator { color: #e65100; font-size: 0.85em; }
+/* Excluded summary */
+#excluded-summary { margin-top: 20px; }
+#excluded-summary table { max-width: 500px; }
+/* Coverage bar */
+#coverage-bar-container { margin: 15px 0; padding: 10px 15px; background: #f9f9f9; border-radius: 6px; border: 1px solid #e0e0e0; }
+#coverage-bar-container .bar-label { font-weight: bold; margin-bottom: 6px; font-size: 1.05em; }
+.progress-track { background: #e0e0e0; border-radius: 8px; height: 22px; overflow: hidden; position: relative; }
+.progress-fill { height: 100%; border-radius: 8px; transition: width 0.4s ease; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.8em; font-weight: bold; min-width: 30px; }
+/* Category progress bars */
+.cat-progress { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.cat-progress .cat-label { width: 80px; font-weight: 600; font-size: 0.95em; }
+.cat-progress .progress-track { flex: 1; height: 18px; }
+.cat-progress .cat-pct { width: 50px; text-align: right; font-size: 0.85em; color: #666; }
+.cat-progress .cat-amt { width: 120px; text-align: right; font-size: 0.85em; }
+/* Project tracker (remodel) */
+#project-tracker { margin: 15px 0; padding: 12px 15px; background: #faf6f3; border: 1px solid #d7ccc8; border-radius: 6px; }
+#project-tracker h3 { margin: 0 0 8px 0; color: #795548; }
+#project-tracker .progress-track { height: 26px; }
+#project-tracker .tracker-stats { display: flex; justify-content: space-between; font-size: 0.9em; color: #666; margin-top: 4px; }
+/* Savings rate */
+#savings-section { margin: 15px 0; padding: 12px 15px; background: #f3f8f3; border: 1px solid #c8e6c9; border-radius: 6px; }
+#savings-section h3 { margin: 0 0 8px 0; }
+#savings-section .savings-stats { display: flex; gap: 30px; flex-wrap: wrap; }
+#savings-section .stat-item { display: flex; flex-direction: column; }
+#savings-section .stat-label { font-size: 0.8em; color: #666; text-transform: uppercase; }
+#savings-section .stat-value { font-size: 1.3em; font-weight: bold; }
+/* Bolder deltas */
+.delta-positive { color: #2e7d32; font-weight: bold; background: #e8f5e9; padding: 1px 6px; border-radius: 3px; }
+.delta-negative { color: #c62828; font-weight: bold; background: #ffebee; padding: 1px 6px; border-radius: 3px; }
+/* Sticky review table header */
+#review-table thead th { position: sticky; top: 0; background: #f2f2f2; z-index: 10; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+#review-content { max-height: 80vh; overflow-y: auto; }
+/* Quick categorize buttons */
+.quick-btns { display: flex; gap: 2px; }
+.quick-btn { padding: 2px 6px; border: none; border-radius: 3px; cursor: pointer; font-size: 0.75em; font-weight: bold; color: white; }
+.quick-btn.qb-n { background: #4caf50; }
+.quick-btn.qb-w { background: #2196f3; }
+.quick-btn.qb-s { background: #ff9800; }
+.quick-btn.qb-r { background: #795548; }
+.quick-btn:hover { opacity: 0.8; }
+/* Running total */
+.running-total { font-size: 0.8em; color: #666; font-style: italic; }
+/* Demo banner */
+#demo-banner { background: #fff3e0; border: 2px solid #ff9800; border-radius: 6px; padding: 10px 15px; margin-bottom: 15px; font-size: 0.95em; color: #e65100; }
+#demo-banner strong { color: #bf360c; }
+
+    </style>
+</head>
+<body>
+
+    <div id="demo-banner">
+        <strong>DEMO MODE</strong> &mdash; This dashboard is running with synthetic sample data. All transactions, merchants, and amounts are fictional. In production, you would run <code>budget_analyzer.py</code> on your own bank CSV exports.
+    </div>
+
+    <h1>2025 Budget Dashboard</h1>
+
+    <div id="header-container">
+        <button id="analyze-button">Analyze</button>
+        <div id="last-analyzed">Last analyzed: <span id="last-analyzed-date">Never</span> | Last transaction: <span id="ytd-budget-date">-</span> (<span id="ytd-percent-of-year">0</span>%)</div>
+    </div>
+
+    <!-- Coverage metric -->
+    <div id="coverage-bar-container">
+        <div class="bar-label">Categorization: <span id="coverage-pct">0%</span> of 2025 transactions categorized (<span id="coverage-detail">0 of 0</span>)</div>
+        <div class="progress-track"><div class="progress-fill" id="coverage-fill" style="width:0%;background:#4caf50;"></div></div>
+    </div>
+
+    <!-- Savings rate -->
+    <div id="savings-section">
+        <h3>Income &amp; Savings</h3>
+        <div class="savings-stats">
+            <div class="stat-item"><span class="stat-label">Monthly Income</span><span class="stat-value">$<span id="monthly-income" contenteditable="true">5,000</span></span></div>
+            <div class="stat-item"><span class="stat-label">YTD Income</span><span class="stat-value" id="ytd-income">$0</span></div>
+            <div class="stat-item"><span class="stat-label">YTD Expenses (excl. remodel)</span><span class="stat-value" id="ytd-expenses-no-remodel">$0</span></div>
+            <div class="stat-item"><span class="stat-label">YTD Savings</span><span class="stat-value" id="ytd-savings">$0</span></div>
+            <div class="stat-item"><span class="stat-label">Savings Rate</span><span class="stat-value" id="savings-rate">0%</span></div>
+        </div>
+    </div>
+
+    <div id="charts">
+        <div id="yearly-budget">
+            <canvas id="yearlyChart"></canvas>
+        </div>
+        <div id="monthly-budgets">
+            <canvas id="monthlyChart"></canvas>
+        </div>
+    </div>
+
+    <div id="budget-container">
+        <div id="annual-budget">
+            <h3>Annual Budget</h3>
+            <div class="budget-item">
+                <span class="budget-label">Needs:</span>
+                <span class="money-value">$<span id="needs-budget" contenteditable="true">36,000</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Wants:</span>
+                <span class="money-value">$<span id="wants-budget" contenteditable="true">8,000</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Wishes:</span>
+                <span class="money-value">$<span id="wishes-budget" contenteditable="true">6,000</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Remodel:</span>
+                <span class="money-value">$<span id="remodel-budget" contenteditable="true">15,000</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label"><strong>Total:</strong></span>
+                <span class="money-value">$<span id="total-budget">440,000</span></span>
+            </div>
+        </div>
+        <div id="ytd-budget">
+            <h3>YTD Budget</h3>
+            <div class="budget-item">
+                <span class="budget-label">YTD Needs:</span>
+                <span class="money-value">$<span id="ytd-needs-budget">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">YTD Wants:</span>
+                <span class="money-value">$<span id="ytd-wants-budget">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">YTD Wishes:</span>
+                <span class="money-value">$<span id="ytd-wishes-budget">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">YTD Remodel:</span>
+                <span class="money-value">$<span id="ytd-remodel-budget">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label"><strong>YTD Total:</strong></span>
+                <span class="money-value">$<span id="ytd-total-budget">0</span></span>
+            </div>
+        </div>
+        <div id="ytd-expenses">
+            <h3>YTD Expenses</h3>
+            <div class="budget-item">
+                <span class="budget-label">Needs:</span>
+                <span class="money-value">$<span id="ytd-needs-expenses">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Wants:</span>
+                <span class="money-value">$<span id="ytd-wants-expenses">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Wishes:</span>
+                <span class="money-value">$<span id="ytd-wishes-expenses">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Remodel:</span>
+                <span class="money-value">$<span id="ytd-remodel-expenses">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label" style="color:#9e9e9e;">Uncategorized:</span>
+                <span class="money-value" style="color:#9e9e9e;">$<span id="ytd-uncat-expenses">0</span></span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label"><strong>Total:</strong></span>
+                <span class="money-value">$<span id="ytd-total-expenses">0</span></span>
+            </div>
+        </div>
+        <div id="ytd-delta">
+            <h3>YTD Delta</h3>
+            <div class="budget-item">
+                <span class="budget-label">Needs:</span>
+                <span class="money-value" id="ytd-needs-delta">$0</span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Wants:</span>
+                <span class="money-value" id="ytd-wants-delta">$0</span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Wishes:</span>
+                <span class="money-value" id="ytd-wishes-delta">$0</span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label">Remodel:</span>
+                <span class="money-value" id="ytd-remodel-delta">$0</span>
+            </div>
+            <div class="budget-item">
+                <span class="budget-label"><strong>Total:</strong></span>
+                <span class="money-value" id="ytd-total-delta">$0</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="budget-expense-difference">
+        YTD Budget (excl. remodel): $<span id="ytd-budget-value"></span> - YTD Expenses (excl. remodel): $<span id="ytd-expenses-value"></span> = Difference: $<span id="difference-value"></span>
+    </div>
+
+    <!-- Category progress bars -->
+    <div id="category-progress" style="margin:15px 0;">
+        <h3>Budget vs Actual</h3>
+        <div id="progress-bars"></div>
+    </div>
+
+    <!-- Project tracker (remodel) -->
+    <div id="project-tracker">
+        <h3>Project: Remodel</h3>
+        <div class="progress-track"><div class="progress-fill" id="remodel-fill" style="width:0%;background:#795548;"></div></div>
+        <div class="tracker-stats">
+            <span>$<span id="remodel-spent">0</span> spent of $<span id="remodel-goal">15,000</span> budget</span>
+            <span><span id="remodel-remaining">$0</span> remaining</span>
+        </div>
+    </div>
+
+    <div id="excluded-summary">
+        <h3>Excluded from Budget (2025)</h3>
+        <table class="transactions-table" style="max-width:500px;">
+            <thead><tr><th>Reason</th><th>Count</th><th>Total</th></tr></thead>
+            <tbody id="excluded-tbody"></tbody>
+        </table>
+    </div>
+
+    <div id="transactions-container"></div>
+
+    <div id="review-panel">
+        <div id="review-header" onclick="toggleReviewPanel()">
+            <h2>Review Uncategorized <span id="review-count">(0)</span></h2>
+            <button class="review-btn" id="toggle-review-btn">Show</button>
+        </div>
+        <div id="review-content" style="display:none;">
+            <div id="review-toolbar">
+                <input type="text" id="review-search" placeholder="Search merchant/description..." oninput="filterReviewTable()">
+                <button class="review-btn save" onclick="batchSave()">Save All Changes</button>
+                <button class="review-btn undo" onclick="undoLastChange()">Undo Last</button>
+                <select id="review-sort" onchange="renderReviewPanel(allTransactions)" style="padding:6px;border:1px solid #ccc;border-radius:4px;">
+                    <option value="amount-desc">Largest first</option>
+                    <option value="amount-asc">Smallest first</option>
+                    <option value="date-desc">Newest first</option>
+                    <option value="date-asc">Oldest first</option>
+                    <option value="merchant">By merchant</option>
+                </select>
+                <button class="review-btn" id="show-more-btn" onclick="toggleShowAll()" style="display:none;">Show All</button>
+                <span class="unsaved-indicator" id="unsaved-count"></span>
+                <span id="review-showing" style="color:#666;font-size:0.9em;"></span>
+            </div>
+            <table id="review-table" class="transactions-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                        <th>Merchant</th>
+                        <th>Quick</th>
+                        <th>Category</th>
+                        <th title="Apply to all matching merchant">All</th>
+                        <th>Note</th>
+                        <th>Action</th>
+                        <th>Running $</th>
+                    </tr>
+                </thead>
+                <tbody id="review-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="vacation-dates">
+        <h3>Vacation Dates</h3>
+        <table id="vacation-table">
+            <tr>
+                <th>From (mm/dd/yyyy)</th>
+                <th>To (mm/dd/yyyy)</th>
+            </tr>
+            <!-- Vacation rows will be added here -->
+        </table>
+        <button id="add-vacation">Add Vacation</button>
+    </div>
+
+    <!-- Dialog Box -->
+    <div id="override-dialog" style="display:none;">
+        <p>Do you want to override any transactions?</p>
+        <button id="yes-button">Yes</button>
+        <button id="no-button">No</button>
+    </div>
+
+    <!-- Include Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@1.0.2"></script>
+    <!-- Include your JavaScript file -->
+    <script>
+        // JavaScript code will go here
+
+        // Variables to store budgets
+        let needsBudget = 36000;
+        let wantsBudget = 8000;
+        let wishesBudget = 6000;
+        let remodelBudget = 15000;
+        let totalBudget = needsBudget + wantsBudget + wishesBudget + remodelBudget;
+        let monthlyIncome = 5000;
+
+        document.getElementById('total-budget').innerText = formatNumber(totalBudget);
+
+        // Update budgets when input changes
+        document.getElementById('needs-budget').addEventListener('input', updateBudgets);
+        document.getElementById('wants-budget').addEventListener('input', updateBudgets);
+        document.getElementById('wishes-budget').addEventListener('input', updateBudgets);
+        document.getElementById('remodel-budget').addEventListener('input', updateBudgets);
+        document.getElementById('monthly-income').addEventListener('input', function() {
+            monthlyIncome = parseFloat(this.innerText.replace(/,/g, '')) || 5000;
+        });
+
+        function updateBudgets() {
+            needsBudget = parseFloat(document.getElementById('needs-budget').innerText.replace(/,/g, ''));
+            wantsBudget = parseFloat(document.getElementById('wants-budget').innerText.replace(/,/g, ''));
+            wishesBudget = parseFloat(document.getElementById('wishes-budget').innerText.replace(/,/g, ''));
+            remodelBudget = parseFloat(document.getElementById('remodel-budget').innerText.replace(/,/g, ''));
+            totalBudget = needsBudget + wantsBudget + wishesBudget + remodelBudget;
+            document.getElementById('total-budget').innerText = formatNumber(totalBudget);
+        }
+
+        // Vacation Dates
+        let vacationDates = [];
+
+        // Load vacation dates from 'vacations.csv'
+        function loadVacationDates() {
+            fetch('vacations.csv')
+                .then(response => {
+                    if (!response.ok) throw new Error('File not found');
+                    return response.text();
+                })
+                .then(text => {
+                    let lines = text.trim().split('\n');
+                    lines.shift(); // Remove header
+                    document.getElementById('vacation-table').innerHTML = `
+                        <tr>
+                            <th>From (mm/dd/yyyy)</th>
+                            <th>To (mm/dd/yyyy)</th>
+                        </tr>
+                    `; // Clear table before adding rows
+                    lines.forEach(line => {
+                        let [from, to] = line.split(',');
+                        addVacationRow(from, to);
+                    });
+                })
+                .catch(error => {
+                    console.warn('File not found, starting with an empty vacation row.');
+                    addVacationRow();
+                });
+        }
+
+        function addVacationRow(from = '', to = '') {
+            let table = document.getElementById('vacation-table');
+            let row = table.insertRow();
+            let fromCell = row.insertCell(0);
+            let toCell = row.insertCell(1);
+            fromCell.innerHTML = `<input type="text" value="${from}" placeholder="mm/dd/yyyy">`;
+            toCell.innerHTML = `<input type="text" value="${to}" placeholder="mm/dd/yyyy">`;
+        }
+
+        document.getElementById('add-vacation').addEventListener('click', () => {
+            addVacationRow();
+            saveVacationDates();
+        });
+
+        // Analyze Button Click — demo mode: just reload data (no server)
+        document.getElementById('analyze-button').addEventListener('click', () => {
+            let currentDate = new Date().toLocaleDateString();
+            loadVisualizationData();
+            localStorage.setItem('lastAnalyzedDate', currentDate);
+            document.getElementById('last-analyzed-date').innerText = currentDate;
+        });
+
+        // Function to save vacation dates
+        function saveVacationDates() {
+            let table = document.getElementById('vacation-table');
+            let csvContent = 'From,To\n';
+            for (let i = 1; i < table.rows.length; i++) {
+                let from = table.rows[i].cells[0].querySelector('input').value;
+                let to = table.rows[i].cells[1].querySelector('input').value;
+                if (from && to) {
+                    csvContent += `${from},${to}\n`;
+                }
+            }
+            saveCSVToServer(csvContent, 'vacations.csv');
+        }
+
+        // Function to save CSV file to server
+        function saveCSVToServer(content, fileName) {
+            fetch('/save-vacation-dates', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'text/csv'
+                },
+                body: content
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Failed to save CSV file');
+                console.log('CSV file saved successfully');
+            })
+            .catch(error => {
+                console.error('Error saving CSV file:', error);
+            });
+        }
+
+        // Global transaction data store (shared across chart/review/excluded)
+        let allTransactions = [];
+
+        // Load visualization data — demo mode: load demo_transactions.csv
+        function loadVisualizationData() {
+            fetch('demo_transactions.csv')
+                .then(response => response.text())
+                .then(text => {
+                    allTransactions = parseCSV(text);
+                    generateCharts(allTransactions);
+                    displayTopTransactions(allTransactions);
+                    renderReviewPanel(allTransactions);
+                    renderExcludedSummary(allTransactions);
+                })
+                .catch(error => {
+                    console.error('Error loading demo transactions:', error);
+                });
+        }
+
+        // Function to parse a single CSV line respecting quoted fields
+        function parseCSVLine(line) {
+            let fields = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                let ch = line[i];
+                if (inQuotes) {
+                    if (ch === '"') {
+                        if (i + 1 < line.length && line[i + 1] === '"') {
+                            current += '"';
+                            i++; // skip escaped quote
+                        } else {
+                            inQuotes = false;
+                        }
+                    } else {
+                        current += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ',') {
+                        fields.push(current.trim());
+                        current = '';
+                    } else {
+                        current += ch;
+                    }
+                }
+            }
+            fields.push(current.trim());
+            return fields;
+        }
+
+        // Function to parse CSV text
+        function parseCSV(text) {
+            let lines = text.trim().split('\n');
+            let headers = parseCSVLine(lines.shift());
+            let data = lines
+                .filter(line => line.trim() !== '')
+                .map(line => {
+                    let obj = {};
+                    let values = parseCSVLine(line);
+                    headers.forEach((header, index) => {
+                        obj[header] = values[index] || '';
+                    });
+                    return obj;
+                });
+            return data;
+        }
+
+        // Function to generate charts
+        let yearlyChart;
+        let monthlyChart;
+        function generateCharts(data) {
+            // Filter: 2025 only, exclude budget-excluded transactions
+            let filtered = data.filter(t => {
+                let date = new Date(t.Date);
+                if (date.getFullYear() !== 2025) return false;
+                if ((t.ExcludeFromBudget || '').toLowerCase() === 'true') return false;
+                let cat = (t.Budget || '').toLowerCase();
+                if (cat === 'ignored' || cat === 'ignore') return false;
+                return true;
+            });
+
+            let needsTotal = 0, wantsTotal = 0, wishesTotal = 0, remodelTotal = 0, uncategorizedTotal = 0;
+            let monthlyData = {};
+            let lastDate = new Date(0);
+
+            filtered.forEach(transaction => {
+                let budgetCategory = transaction.Budget.toLowerCase();
+                let amount = parseFloat(transaction.Amount);
+                let date = new Date(transaction.Date);
+                let monthKey = date.toLocaleString('default', { month: 'short', year: 'numeric' });
+
+                if (!monthlyData[monthKey]) {
+                    monthlyData[monthKey] = { needs: 0, wants: 0, wishes: 0, remodel: 0, uncategorized: 0 };
+                }
+
+                if (budgetCategory === 'needs') {
+                    needsTotal += amount;
+                    monthlyData[monthKey].needs += amount;
+                } else if (budgetCategory === 'wants') {
+                    wantsTotal += amount;
+                    monthlyData[monthKey].wants += amount;
+                } else if (budgetCategory === 'wishes') {
+                    wishesTotal += amount;
+                    monthlyData[monthKey].wishes += amount;
+                } else if (budgetCategory === 'remodel') {
+                    remodelTotal += amount;
+                    monthlyData[monthKey].remodel += amount;
+                } else if (budgetCategory === 'uncategorized') {
+                    uncategorizedTotal += amount;
+                    monthlyData[monthKey].uncategorized += amount;
+                }
+
+                if (date > lastDate) {
+                    lastDate = date;
+                }
+            });
+
+            let daysElapsed = (lastDate - new Date(lastDate.getFullYear(), 0, 1)) / (1000 * 60 * 60 * 24);
+            let yearComplete = new Date().getFullYear() > lastDate.getFullYear();
+            let percentageOfYear = yearComplete ? 100 : (daysElapsed / 365) * 100;
+            let ytdFraction = yearComplete ? 1.0 : daysElapsed / 365;
+            let ytdNeedsBudget = Math.round(needsBudget * ytdFraction);
+            let ytdWantsBudget = Math.round(wantsBudget * ytdFraction);
+            let ytdWishesBudget = Math.round(wishesBudget * ytdFraction);
+            let ytdRemodelBudget = Math.round(remodelBudget * ytdFraction);
+            // Monthly budget = needs+wants+wishes only (remodel is a project, not monthly)
+            let monthlyRecurringBudget = Math.round((needsBudget + wantsBudget + wishesBudget) / 12);
+            let ytdRecurringBudget = ytdNeedsBudget + ytdWantsBudget + ytdWishesBudget;
+            let ytdTotalBudget = ytdRecurringBudget + ytdRemodelBudget;
+
+            document.getElementById('ytd-budget-date').innerText = lastDate.toLocaleDateString();
+            document.getElementById('ytd-percent-of-year').innerText = percentageOfYear.toFixed(2);
+            document.getElementById('ytd-needs-budget').innerText = formatNumber(ytdNeedsBudget);
+            document.getElementById('ytd-wants-budget').innerText = formatNumber(ytdWantsBudget);
+            document.getElementById('ytd-wishes-budget').innerText = formatNumber(ytdWishesBudget);
+            document.getElementById('ytd-remodel-budget').innerText = formatNumber(ytdRemodelBudget);
+            document.getElementById('ytd-total-budget').innerText = formatNumber(ytdTotalBudget);
+
+            document.getElementById('ytd-needs-expenses').innerText = formatNumber(needsTotal);
+            document.getElementById('ytd-wants-expenses').innerText = formatNumber(wantsTotal);
+            document.getElementById('ytd-wishes-expenses').innerText = formatNumber(wishesTotal);
+            document.getElementById('ytd-remodel-expenses').innerText = formatNumber(remodelTotal);
+            document.getElementById('ytd-uncat-expenses').innerText = formatNumber(uncategorizedTotal);
+            let ytdTotalExpenses = needsTotal + wantsTotal + wishesTotal + remodelTotal;
+            document.getElementById('ytd-total-expenses').innerText = formatNumber(ytdTotalExpenses);
+
+            updateYtdDelta(ytdNeedsBudget, ytdWantsBudget, ytdWishesBudget, ytdRemodelBudget, needsTotal, wantsTotal, wishesTotal, remodelTotal);
+
+            // ── Coverage metric ──
+            let totalNonExcluded2025 = data.filter(t => {
+                let d = new Date(t.Date); return d.getFullYear() === 2025 && (t.ExcludeFromBudget||'').toLowerCase() !== 'true';
+            }).length;
+            let categorized2025 = data.filter(t => {
+                let d = new Date(t.Date); if (d.getFullYear() !== 2025) return false;
+                if ((t.ExcludeFromBudget||'').toLowerCase() === 'true') return false;
+                let c = (t.Budget||'').toLowerCase();
+                return c && c !== 'uncategorized';
+            }).length;
+            let covPct = totalNonExcluded2025 > 0 ? Math.round(categorized2025 / totalNonExcluded2025 * 100) : 0;
+            document.getElementById('coverage-pct').textContent = covPct + '%';
+            document.getElementById('coverage-detail').textContent = categorized2025 + ' of ' + totalNonExcluded2025;
+            let covFill = document.getElementById('coverage-fill');
+            covFill.style.width = covPct + '%';
+            covFill.style.background = covPct > 90 ? '#4caf50' : covPct > 70 ? '#ff9800' : '#f44336';
+            covFill.textContent = covPct + '%';
+
+            // ── Savings rate ──
+            let monthsElapsed = Math.max(1, Math.ceil(daysElapsed / 30.44));
+            let ytdIncome = monthlyIncome * monthsElapsed;
+            let recurringExpenses = needsTotal + wantsTotal + wishesTotal + uncategorizedTotal;
+            let ytdSavings = ytdIncome - recurringExpenses;
+            let savingsRate = ytdIncome > 0 ? Math.round(ytdSavings / ytdIncome * 100) : 0;
+            document.getElementById('ytd-income').textContent = '$' + formatNumber(ytdIncome);
+            document.getElementById('ytd-expenses-no-remodel').textContent = '$' + formatNumber(recurringExpenses);
+            document.getElementById('ytd-savings').textContent = (ytdSavings >= 0 ? '$' : '-$') + formatNumber(Math.abs(ytdSavings));
+            document.getElementById('ytd-savings').style.color = ytdSavings >= 0 ? '#2e7d32' : '#c62828';
+            document.getElementById('savings-rate').textContent = savingsRate + '%';
+            document.getElementById('savings-rate').style.color = savingsRate >= 20 ? '#2e7d32' : savingsRate >= 0 ? '#ff9800' : '#c62828';
+
+            // ── Category progress bars ──
+            let catBars = [
+                { label: 'Needs', spent: needsTotal, budget: ytdNeedsBudget, color: '#4caf50' },
+                { label: 'Wants', spent: wantsTotal, budget: ytdWantsBudget, color: '#2196f3' },
+                { label: 'Wishes', spent: wishesTotal, budget: ytdWishesBudget, color: '#ff9800' },
+            ];
+            let barsHTML = '';
+            catBars.forEach(b => {
+                let pct = b.budget > 0 ? Math.round(b.spent / b.budget * 100) : 0;
+                let barColor = pct > 100 ? '#c62828' : pct > 85 ? '#ff9800' : b.color;
+                let widthPct = Math.min(pct, 100);
+                barsHTML += '<div class="cat-progress">' +
+                    '<span class="cat-label">' + b.label + '</span>' +
+                    '<div class="progress-track"><div class="progress-fill" style="width:' + widthPct + '%;background:' + barColor + ';">' + pct + '%</div></div>' +
+                    '<span class="cat-amt">$' + formatNumber(b.spent) + ' / $' + formatNumber(b.budget) + '</span>' +
+                    '</div>';
+            });
+            document.getElementById('progress-bars').innerHTML = barsHTML;
+
+            // ── Project tracker (remodel) ──
+            let remodelPct = remodelBudget > 0 ? Math.round(remodelTotal / remodelBudget * 100) : 0;
+            let remodelBarColor = remodelPct > 100 ? '#c62828' : remodelPct > 85 ? '#ff9800' : '#795548';
+            let remodelFill = document.getElementById('remodel-fill');
+            remodelFill.style.width = Math.min(remodelPct, 100) + '%';
+            remodelFill.style.background = remodelBarColor;
+            remodelFill.textContent = remodelPct + '%';
+            document.getElementById('remodel-spent').textContent = formatNumber(remodelTotal);
+            document.getElementById('remodel-remaining').textContent = (remodelBudget - remodelTotal >= 0 ? '$' : '-$') + formatNumber(Math.abs(remodelBudget - remodelTotal));
+            document.getElementById('remodel-remaining').style.color = remodelBudget - remodelTotal >= 0 ? '#2e7d32' : '#c62828';
+
+            if (yearlyChart) {
+                yearlyChart.destroy();
+            }
+            let ctxYearly = document.getElementById('yearlyChart').getContext('2d');
+            yearlyChart = new Chart(ctxYearly, {
+                type: 'bar',
+                data: {
+                    labels: ['Expenses YTD'],
+                    datasets: [
+                        { label: 'Needs', data: [needsTotal], backgroundColor: '#4caf50', stack: 'Stack 0' },
+                        { label: 'Wants', data: [wantsTotal], backgroundColor: '#2196f3', stack: 'Stack 0' },
+                        { label: 'Wishes', data: [wishesTotal], backgroundColor: '#ff9800', stack: 'Stack 0' },
+                        { label: 'Uncategorized', data: [uncategorizedTotal], backgroundColor: '#9e9e9e', stack: 'Stack 0' },
+                        { label: 'Remodel', data: [remodelTotal], backgroundColor: '#795548', stack: 'Stack 0' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { stacked: true },
+                        y: { beginAtZero: true, stacked: true }
+                    },
+                    plugins: {
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: ytdRecurringBudget,
+                                    yMax: ytdRecurringBudget,
+                                    borderColor: 'red',
+                                    borderWidth: 2,
+                                    label: {
+                                        content: `YTD Budget (excl. remodel): $${formatNumber(ytdRecurringBudget)}`,
+                                        enabled: true,
+                                        position: 'end'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            let sortedMonths = Object.keys(monthlyData).sort((a, b) => new Date(a) - new Date(b));
+
+            if (monthlyChart) {
+                monthlyChart.destroy();
+            }
+            let ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+            monthlyChart = new Chart(ctxMonthly, {
+                type: 'bar',
+                data: {
+                    labels: sortedMonths,
+                    datasets: [
+                        { label: 'Needs', data: sortedMonths.map(m => monthlyData[m].needs), backgroundColor: '#4caf50', stack: 'Stack 0' },
+                        { label: 'Wants', data: sortedMonths.map(m => monthlyData[m].wants), backgroundColor: '#2196f3', stack: 'Stack 0' },
+                        { label: 'Wishes', data: sortedMonths.map(m => monthlyData[m].wishes), backgroundColor: '#ff9800', stack: 'Stack 0' },
+                        { label: 'Uncategorized', data: sortedMonths.map(m => monthlyData[m].uncategorized), backgroundColor: '#9e9e9e', stack: 'Stack 0' },
+                        { label: 'Remodel', data: sortedMonths.map(m => monthlyData[m].remodel), backgroundColor: '#795548', stack: 'Stack 0' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { stacked: true },
+                        y: { beginAtZero: true, stacked: true }
+                    },
+                    plugins: {
+                        annotation: {
+                            annotations: {
+                                monthlyBudgetLine: {
+                                    type: 'line',
+                                    yMin: monthlyRecurringBudget,
+                                    yMax: monthlyRecurringBudget,
+                                    borderColor: 'red',
+                                    borderWidth: 2,
+                                    borderDash: [6, 3],
+                                    label: {
+                                        content: `Monthly Budget: $${formatNumber(monthlyRecurringBudget)}`,
+                                        enabled: true,
+                                        position: 'end'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            updateBudgetExpenseDifference();
+        }
+
+        // On page load
+        window.onload = () => {
+            loadVacationDates();
+            let lastAnalyzed = localStorage.getItem('lastAnalyzedDate');
+            document.getElementById('last-analyzed-date').innerText = lastAnalyzed || 'Never';
+            loadVisualizationData();
+        };
+
+        function formatNumber(num) {
+            return Math.round(num).toLocaleString('en-US');
+        }
+
+        function updateBudgetExpenseDifference() {
+            // Exclude remodel from the budget-vs-expense difference (remodel is tracked as a project)
+            let ytdNB = parseFloat(document.getElementById('ytd-needs-budget').innerText.replace(/,/g, '')) || 0;
+            let ytdWB = parseFloat(document.getElementById('ytd-wants-budget').innerText.replace(/,/g, '')) || 0;
+            let ytdSB = parseFloat(document.getElementById('ytd-wishes-budget').innerText.replace(/,/g, '')) || 0;
+            let ytdBudget = ytdNB + ytdWB + ytdSB;
+            let ytdNE = parseFloat(document.getElementById('ytd-needs-expenses').innerText.replace(/,/g, '')) || 0;
+            let ytdWE = parseFloat(document.getElementById('ytd-wants-expenses').innerText.replace(/,/g, '')) || 0;
+            let ytdSE = parseFloat(document.getElementById('ytd-wishes-expenses').innerText.replace(/,/g, '')) || 0;
+            let ytdExpenses = ytdNE + ytdWE + ytdSE;
+            let difference = ytdBudget - ytdExpenses;
+
+            document.getElementById('ytd-budget-value').innerText = formatNumber(ytdBudget);
+            document.getElementById('ytd-expenses-value').innerText = formatNumber(ytdExpenses);
+            let differenceElement = document.getElementById('difference-value');
+            differenceElement.innerText = formatNumber(Math.abs(difference));
+            differenceElement.style.color = difference >= 0 ? '#2e7d32' : '#c62828';
+            differenceElement.innerText = (difference >= 0 ? '+' : '-') + differenceElement.innerText;
+        }
+
+        function updateYtdDelta(ytdNeedsBudget, ytdWantsBudget, ytdWishesBudget, ytdRemodelBudget, needsTotal, wantsTotal, wishesTotal, remodelTotal) {
+            let needsDelta = ytdNeedsBudget - needsTotal;
+            let wantsDelta = ytdWantsBudget - wantsTotal;
+            let wishesDelta = ytdWishesBudget - wishesTotal;
+            let remodelDelta = ytdRemodelBudget - remodelTotal;
+            let totalDelta = needsDelta + wantsDelta + wishesDelta + remodelDelta;
+
+            setDeltaValue('ytd-needs-delta', needsDelta);
+            setDeltaValue('ytd-wants-delta', wantsDelta);
+            setDeltaValue('ytd-wishes-delta', wishesDelta);
+            setDeltaValue('ytd-remodel-delta', remodelDelta);
+            setDeltaValue('ytd-total-delta', totalDelta);
+        }
+
+        function setDeltaValue(elementId, delta) {
+            let element = document.getElementById(elementId);
+            element.innerText = '$' + formatNumber(Math.abs(delta));
+            if (delta >= 0) {
+                element.classList.add('delta-positive');
+                element.classList.remove('delta-negative');
+                element.innerText = '+' + element.innerText;
+            } else {
+                element.classList.add('delta-negative');
+                element.classList.remove('delta-positive');
+                element.innerText = '-' + element.innerText;
+            }
+        }
+
+        // Display top 25 transactions per category (2025 only, non-excluded)
+        function displayTopTransactions(data) {
+            let filteredData = data.filter(t => {
+                let date = new Date(t.Date);
+                if (date.getFullYear() !== 2025) return false;
+                if ((t.ExcludeFromBudget || '').toLowerCase() === 'true') return false;
+                let cat = (t.Budget || '').toLowerCase();
+                if (cat === 'ignored' || cat === 'ignore') return false;
+                return true;
+            });
+
+            // Data-driven category config: [key, heading, headingStyle]
+            let categories = [
+                ['needs', 'Needs', ''],
+                ['wants', 'Wants', ''],
+                ['wishes', 'Wishes', ''],
+                ['remodel', 'Remodel', 'color: #795548;'],
+                ['uncategorized', 'Uncategorized (needs review)', 'color: #757575;'],
+            ];
+
+            let tableHTML = '<h2>Top 5 Transactions (2025)</h2>';
+
+            function createTableRows(transactions) {
+                return transactions.map(t => `
+                    <tr>
+                        <td>${t.Date}</td>
+                        <td>${t.Description}</td>
+                        <td>$${formatNumber(parseFloat(t.Amount))}</td>
+                        <td>${t.Budget}</td>
+                    </tr>
+                `).join('');
+            }
+
+            categories.forEach(([key, heading, style]) => {
+                let group = filteredData
+                    .filter(t => t.Budget.toLowerCase() === key)
+                    .sort((a, b) => Math.abs(parseFloat(b.Amount)) - Math.abs(parseFloat(a.Amount)))
+                    .slice(0, 5);
+                if (group.length > 0) {
+                    tableHTML += `
+                        <h3 style="${style}">${heading}</h3>
+                        <table class="transactions-table">
+                            <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Category</th></tr></thead>
+                            <tbody>${createTableRows(group)}</tbody>
+                        </table>
+                    `;
+                }
+            });
+
+            document.getElementById('transactions-container').innerHTML = tableHTML;
+        }
+
+        updateBudgetExpenseDifference();
+
+        // ── Review Uncategorized Panel ──────────────────────────────────────
+
+        let undoStack = [];
+
+        function toggleReviewPanel() {
+            let content = document.getElementById('review-content');
+            let btn = document.getElementById('toggle-review-btn');
+            if (content.style.display === 'none') {
+                content.style.display = 'block';
+                btn.textContent = 'Hide';
+            } else {
+                content.style.display = 'none';
+                btn.textContent = 'Show';
+            }
+        }
+
+        function getUncategorized(data) {
+            return data.filter(t => {
+                let date = new Date(t.Date);
+                if (date.getFullYear() !== 2025) return false;
+                if ((t.ExcludeFromBudget || '').toLowerCase() === 'true') return false;
+                return (t.Budget || '').toLowerCase() === 'uncategorized';
+            });
+        }
+
+        let reviewShowAll = false;
+        const REVIEW_PAGE_SIZE = 50;
+
+        function toggleShowAll() {
+            reviewShowAll = !reviewShowAll;
+            renderReviewPanel(allTransactions);
+        }
+
+        function renderReviewPanel(data) {
+            let uncategorized = getUncategorized(data);
+
+            // Sort
+            let sortBy = (document.getElementById('review-sort') || {}).value || 'amount-desc';
+            if (sortBy === 'amount-desc') uncategorized.sort((a, b) => Math.abs(parseFloat(b.Amount)) - Math.abs(parseFloat(a.Amount)));
+            else if (sortBy === 'amount-asc') uncategorized.sort((a, b) => Math.abs(parseFloat(a.Amount)) - Math.abs(parseFloat(b.Amount)));
+            else if (sortBy === 'date-desc') uncategorized.sort((a, b) => new Date(b.Date) - new Date(a.Date));
+            else if (sortBy === 'date-asc') uncategorized.sort((a, b) => new Date(a.Date) - new Date(b.Date));
+            else if (sortBy === 'merchant') uncategorized.sort((a, b) => (a.MerchantNormalized || '').localeCompare(b.MerchantNormalized || ''));
+
+            document.getElementById('review-count').textContent = '(' + uncategorized.length + ')';
+            let tbody = document.getElementById('review-tbody');
+            tbody.innerHTML = '';
+
+            let showCount = reviewShowAll ? uncategorized.length : Math.min(REVIEW_PAGE_SIZE, uncategorized.length);
+            let showMoreBtn = document.getElementById('show-more-btn');
+            let showingLabel = document.getElementById('review-showing');
+            if (uncategorized.length > REVIEW_PAGE_SIZE) {
+                showMoreBtn.style.display = '';
+                showMoreBtn.textContent = reviewShowAll ? 'Show Top 50' : 'Show All (' + uncategorized.length + ')';
+                showingLabel.textContent = 'Showing ' + showCount + ' of ' + uncategorized.length;
+            } else {
+                showMoreBtn.style.display = 'none';
+                showingLabel.textContent = '';
+            }
+
+            let runningTotal = 0;
+            uncategorized.slice(0, showCount).forEach(t => {
+                runningTotal += Math.abs(parseFloat(t.Amount));
+                let row = document.createElement('tr');
+                row.dataset.txKey = t.TransactionKey || '';
+                row.dataset.merchant = t.MerchantNormalized || '';
+                let descShort = (t.Description || '').substring(0, 55);
+                row.innerHTML =
+                    '<td>' + t.Date + '</td>' +
+                    '<td title="' + (t.Description || '').replace(/"/g, '&quot;') + '">' + descShort + '</td>' +
+                    '<td>$' + formatNumber(parseFloat(t.Amount)) + '</td>' +
+                    '<td>' + (t.MerchantNormalized || '-') + '</td>' +
+                    '<td><div class="quick-btns">' +
+                        '<button class="quick-btn qb-n" onclick="quickCat(this,\'needs\')" title="Needs">N</button>' +
+                        '<button class="quick-btn qb-w" onclick="quickCat(this,\'wants\')" title="Wants">W</button>' +
+                        '<button class="quick-btn qb-s" onclick="quickCat(this,\'wishes\')" title="Wishes">S</button>' +
+                        '<button class="quick-btn qb-r" onclick="quickCat(this,\'remodel\')" title="Remodel">R</button>' +
+                    '</div></td>' +
+                    '<td><select class="category-select">' +
+                        '<option value="">--</option>' +
+                        '<option value="needs">Needs</option>' +
+                        '<option value="wants">Wants</option>' +
+                        '<option value="wishes">Wishes</option>' +
+                        '<option value="remodel">Remodel</option>' +
+                        '<option value="ignored">Exclude (Ignore)</option>' +
+                    '</select></td>' +
+                    '<td><input type="checkbox" class="apply-all-cb" title="Apply to all matching merchant"></td>' +
+                    '<td><input type="text" class="note-input" placeholder="Note..."></td>' +
+                    '<td><button class="review-btn save" onclick="saveRow(this)">Save</button></td>' +
+                    '<td class="running-total">$' + formatNumber(runningTotal) + '</td>';
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('unsaved-count').textContent = '';
+        }
+
+        function filterReviewTable() {
+            let query = document.getElementById('review-search').value.toLowerCase();
+            let rows = document.querySelectorAll('#review-tbody tr');
+            rows.forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(query) ? '' : 'none';
+            });
+        }
+
+        function saveRow(btn) {
+            let row = btn.closest('tr');
+            let txKey = row.dataset.txKey;
+            let merchant = row.dataset.merchant;
+            let category = row.querySelector('.category-select').value;
+            let applyAll = row.querySelector('.apply-all-cb').checked;
+            let note = row.querySelector('.note-input').value;
+
+            if (!category) { alert('Select a category first.'); return; }
+
+            let exclude = (category === 'ignored');
+            let affectedKeys = [txKey];
+
+            // Save override via API (will fail gracefully in demo mode)
+            postJson('/api/override', {
+                TransactionKey: txKey,
+                Category: category,
+                ExcludeFromBudget: exclude,
+                Note: note
+            });
+
+            // If apply-to-all, also create merchant rule and save overrides for all matching
+            if (applyAll && merchant) {
+                postJson('/api/merchant-rule', {
+                    MerchantPattern: merchant,
+                    Category: category,
+                    Priority: 10,
+                    Enabled: true
+                });
+
+                // Find all matching uncategorized transactions and save overrides for each
+                allTransactions.forEach(t => {
+                    if (t.TransactionKey !== txKey &&
+                        (t.MerchantNormalized || '').toLowerCase() === merchant.toLowerCase() &&
+                        (t.Budget || '').toLowerCase() === 'uncategorized' &&
+                        new Date(t.Date).getFullYear() === 2025 &&
+                        (t.ExcludeFromBudget || '').toLowerCase() !== 'true') {
+                        affectedKeys.push(t.TransactionKey);
+                        postJson('/api/override', {
+                            TransactionKey: t.TransactionKey,
+                            Category: category,
+                            ExcludeFromBudget: exclude,
+                            Note: note
+                        });
+                    }
+                });
+            }
+
+            // Push to undo stack
+            undoStack.push({
+                type: applyAll && merchant ? 'batch' : 'single',
+                txKeys: affectedKeys,
+                merchantPattern: applyAll ? merchant : null,
+                previousCategory: 'uncategorized'
+            });
+
+            // Update local data immediately
+            allTransactions.forEach(t => {
+                if (affectedKeys.includes(t.TransactionKey)) {
+                    t.Budget = category;
+                    t.ExcludeFromBudget = exclude ? 'true' : 'false';
+                    if (exclude) t.ExclusionReason = 'manual_exclude';
+                }
+            });
+
+            refreshAll();
+        }
+
+        function quickCat(btn, category) {
+            let row = btn.closest('tr');
+            row.querySelector('.category-select').value = category;
+            saveRow(row.querySelector('button.save'));
+        }
+
+        function batchSave() {
+            let rows = document.querySelectorAll('#review-tbody tr');
+            let saved = 0;
+            rows.forEach(row => {
+                let category = row.querySelector('.category-select').value;
+                if (category) {
+                    let btn = row.querySelector('button');
+                    saveRow(btn);
+                    saved++;
+                }
+            });
+            if (saved === 0) alert('No categories selected. Use the dropdowns first.');
+        }
+
+        function undoLastChange() {
+            if (undoStack.length === 0) { alert('Nothing to undo.'); return; }
+            let action = undoStack.pop();
+
+            // Revert in local data
+            allTransactions.forEach(t => {
+                if (action.txKeys.includes(t.TransactionKey)) {
+                    t.Budget = 'uncategorized';
+                    t.ExcludeFromBudget = 'false';
+                    t.ExclusionReason = '';
+                }
+            });
+
+            // Delete overrides via API (will fail gracefully in demo mode)
+            action.txKeys.forEach(key => {
+                postJson('/api/override/delete', { TransactionKey: key });
+            });
+            if (action.merchantPattern) {
+                postJson('/api/merchant-rule/delete', { MerchantPattern: action.merchantPattern });
+            }
+
+            refreshAll();
+        }
+
+        function refreshAll() {
+            generateCharts(allTransactions);
+            displayTopTransactions(allTransactions);
+            renderReviewPanel(allTransactions);
+            renderExcludedSummary(allTransactions);
+        }
+
+        function postJson(url, data) {
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            }).catch(err => console.warn('API call failed (' + url + '):', err));
+        }
+
+        // ── Excluded Summary ────────────────────────────────────────────────
+
+        function renderExcludedSummary(data) {
+            let excluded = data.filter(t => {
+                let date = new Date(t.Date);
+                return date.getFullYear() === 2025 && (t.ExcludeFromBudget || '').toLowerCase() === 'true';
+            });
+
+            let summary = {};
+            excluded.forEach(t => {
+                let reason = t.ExclusionReason || 'unknown';
+                if (!summary[reason]) summary[reason] = { count: 0, total: 0 };
+                summary[reason].count++;
+                summary[reason].total += parseFloat(t.Amount);
+            });
+
+            let tbody = document.getElementById('excluded-tbody');
+            tbody.innerHTML = '';
+            let grandCount = 0, grandTotal = 0;
+
+            Object.keys(summary).sort().forEach(reason => {
+                let s = summary[reason];
+                grandCount += s.count;
+                grandTotal += s.total;
+                let row = document.createElement('tr');
+                row.innerHTML = '<td>' + reason + '</td><td>' + s.count + '</td><td>$' + formatNumber(s.total) + '</td>';
+                tbody.appendChild(row);
+            });
+
+            let totalRow = document.createElement('tr');
+            totalRow.style.borderTop = '2px solid #333';
+            totalRow.innerHTML = '<td><strong>Total</strong></td><td><strong>' + grandCount + '</strong></td><td><strong>$' + formatNumber(grandTotal) + '</strong></td>';
+            tbody.appendChild(totalRow);
+        }
+
+    </script>
+</body>
+</html>
